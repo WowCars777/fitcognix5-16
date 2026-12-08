@@ -16,6 +16,8 @@ enum Role {
   MANAGER
   ADMIN
   OWNER
+  /// Phase 6: reads assigned members' food logs and writes diet plans
+  DIETITIAN
 }
 
 enum BranchModel {
@@ -59,6 +61,9 @@ enum ConsentKind {
   PHOTOS
   GUARDIAN
   WHATSAPP
+  /// Phase 6 privacy centre
+  AI_PROCESSING
+  MARKETING
 }
 
 enum NotifyChannel {
@@ -67,6 +72,8 @@ enum NotifyChannel {
   SMS
   EMAIL
   CONSOLE
+  /// Phase 6: member inbox in the app
+  IN_APP
 }
 
 enum NotifyStatus {
@@ -74,6 +81,23 @@ enum NotifyStatus {
   SENT
   FAILED
   SKIPPED
+}
+
+enum StoryStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RsvpStatus {
+  GOING
+  WAITLIST
+}
+
+enum BroadcastStatus {
+  SCHEDULED
+  SENT
+  CANCELLED
 }
 
 enum CouponKind {
@@ -195,6 +219,8 @@ model User {
   /// Extra branches an ADMIN / FRONT_DESK user may act on (OWNER sees all)
   extraBranchIds String[]  @default([])
   lastLoginAt    DateTime?
+  /// Phase 6: set when the member deleted their account (row kept anonymised for invoices)
+  deletedAt      DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -206,6 +232,10 @@ model User {
   contract        StaffContract?
   staffAttendance StaffAttendance[]
   payslips        Payslip[]
+  staffThreads    MessageThread[]   @relation("ThreadStaff")
+  dietitianOf     MemberProfile[]   @relation("Dietitian")
+  dietPlans       DietitianPlan[]
+  broadcasts      Broadcast[]
 
   @@index([branchId, role])
 }
@@ -236,6 +266,9 @@ model MemberProfile {
   trainer         TrainerProfile? @relation(fields: [trainerId], references: [id])
   programmeId     String?
   programme       Programme?      @relation(fields: [programmeId], references: [id])
+  /// Phase 6: the dietitian (User with role DIETITIAN) assigned to this member
+  dietitianId     String?
+  dietitian       User?           @relation("Dietitian", fields: [dietitianId], references: [id])
 
   memberships  Membership[]
   bookings     Booking[]
@@ -256,9 +289,14 @@ model MemberProfile {
   wearables    WearableDaily[]
   formSessions FormSession[]
   transfers    MemberTransfer[]
+  stories      SuccessStory[]
+  rsvps        EventRsvp[]
+  threads      MessageThread[]
+  dietPlans    DietitianPlan[]
 
   @@index([branchId])
   @@index([trainerId])
+  @@index([dietitianId])
 }
 
 model TrainerProfile {
@@ -498,19 +536,23 @@ model WaterLog {
 }
 
 model BodyMetric {
-  id         String        @id @default(cuid())
-  memberId   String
-  member     MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  date       DateTime      @db.Date
-  weightKg   Float
-  waistCm    Float?
-  neckCm     Float?
-  hipCm      Float?
-  chestCm    Float?
-  armCm      Float?
-  thighCm    Float?
-  bodyFatPct Float?
-  bmi        Float?
+  id          String        @id @default(cuid())
+  memberId    String
+  member      MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  date        DateTime      @db.Date
+  weightKg    Float
+  waistCm     Float?
+  neckCm      Float?
+  hipCm       Float?
+  chestCm     Float?
+  armCm       Float?
+  thighCm     Float?
+  bodyFatPct  Float?
+  bmi         Float?
+  /// Phase 6, from a body-composition scan (optional, only when measured)
+  muscleKg    Float?
+  /// Visceral fat rating on the scanner's 1–59 scale
+  visceralFat Float?
 
   @@unique([memberId, date])
 }
@@ -587,6 +629,8 @@ model Challenge {
   metric      String
   startsOn    DateTime
   active      Boolean          @default(true)
+  /// Phase 6: ready-made template id (7/30/90-day library)
+  template    String?
   entries     ChallengeEntry[]
 }
 
@@ -598,6 +642,8 @@ model ChallengeEntry {
   doneDays    Int           @default(0)
   joinedOn    DateTime      @default(now())
   lastCheck   DateTime?     @db.Date
+  /// Phase 6: every day checked off
+  log         DateTime[]    @db.Date
 
   @@id([challengeId, memberId])
 }
@@ -751,21 +797,23 @@ model DeviceToken {
 }
 
 model Notification {
-  id        String        @id @default(cuid())
-  userId    String
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  channel   NotifyChannel
-  template  String
-  title     String
-  body      String
-  data      Json?
-  status    NotifyStatus  @default(QUEUED)
-  provider  String?
-  error     String?
-  dedupeKey String?       @unique
-  readAt    DateTime?
-  sentAt    DateTime?
-  createdAt DateTime      @default(now())
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel     NotifyChannel
+  template    String
+  title       String
+  body        String
+  data        Json?
+  status      NotifyStatus  @default(QUEUED)
+  provider    String?
+  error       String?
+  dedupeKey   String?       @unique
+  /// Phase 6: set for rows sent as part of an admin broadcast
+  broadcastId String?
+  readAt      DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime      @default(now())
 
   @@index([userId, createdAt])
 }
@@ -1023,4 +1071,136 @@ model BranchMonthlyFact {
 
   @@unique([branchId, month])
   @@index([month])
+}
+
+// ---------------------------------------------------------------- Phase 6: community, engagement and trust
+
+/// Member success story: member consents (quote, photos), a trainer approves before it is public.
+model SuccessStory {
+  id            String        @id @default(cuid())
+  memberId      String
+  member        MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  branchId      String
+  displayName   String
+  goal          String
+  weeks         Int
+  beforeKg      Float
+  afterKg       Float
+  quote         String
+  beforePhotoId String?
+  afterPhotoId  String?
+  consentQuote  Boolean       @default(false)
+  consentPhotos Boolean       @default(false)
+  consentAt     DateTime
+  status        StoryStatus   @default(PENDING)
+  reviewerId    String?
+  reviewNote    String?
+  reviewedAt    DateTime?
+  cheers        Int           @default(0)
+  createdAt     DateTime      @default(now())
+
+  @@index([status, createdAt])
+  @@index([branchId])
+}
+
+/// Group activity outside the timetable (run club, trek, lake yoga) with RSVP and a waitlist.
+model GroupEvent {
+  id        String      @id @default(cuid())
+  branchId  String
+  kind      String
+  title     String
+  startsAt  DateTime
+  place     String
+  mapQuery  String?
+  hostId    String?
+  capacity  Int
+  level     String?
+  notes     String?
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  rsvps     EventRsvp[]
+
+  @@index([branchId, startsAt])
+}
+
+model EventRsvp {
+  eventId   String
+  event     GroupEvent    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  status    RsvpStatus
+  createdAt DateTime      @default(now())
+
+  @@id([eventId, memberId])
+  @@index([eventId, status, createdAt])
+}
+
+/// One conversation per member–staff pair (trainer or dietitian); unread counters for both sides.
+model MessageThread {
+  id            String        @id @default(cuid())
+  memberId      String
+  member        MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  staffUserId   String
+  staff         User          @relation("ThreadStaff", fields: [staffUserId], references: [id], onDelete: Cascade)
+  memberUnread  Int           @default(0)
+  staffUnread   Int           @default(0)
+  lastMessageAt DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  messages      Message[]
+
+  @@unique([memberId, staffUserId])
+  @@index([staffUserId, lastMessageAt])
+}
+
+model Message {
+  id           String        @id @default(cuid())
+  threadId     String
+  thread       MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  fromMember   Boolean
+  senderUserId String
+  body         String
+  flags        String[]      @default([])
+  readAt       DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([threadId, createdAt])
+}
+
+/// Admin broadcast to a segment over chosen channels, sent now or at scheduledFor.
+model Broadcast {
+  id           String          @id @default(cuid())
+  branchId     String?
+  segment      String
+  channels     NotifyChannel[]
+  title        String
+  body         String
+  promo        Boolean         @default(false)
+  status       BroadcastStatus @default(SCHEDULED)
+  scheduledFor DateTime?
+  sentAt       DateTime?
+  audience     Int             @default(0)
+  delivered    Json?
+  createdById  String
+  createdBy    User            @relation(fields: [createdById], references: [id])
+  createdAt    DateTime        @default(now())
+
+  @@index([status, scheduledFor])
+  @@index([branchId, createdAt])
+}
+
+/// Diet plan written by a dietitian; members see it as "Dietitian plan".
+model DietitianPlan {
+  id          String        @id @default(cuid())
+  memberId    String
+  member      MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  dietitianId String
+  dietitian   User          @relation(fields: [dietitianId], references: [id])
+  title       String
+  kcal        Int
+  protein     Int
+  content     String
+  active      Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+
+  @@index([memberId, active])
 }

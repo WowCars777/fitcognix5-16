@@ -8,6 +8,7 @@
 import { PrismaClient, type Diet, type Goal, type MealSlot } from '@prisma/client'
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { CHALLENGE_TEMPLATES } from '../src/community/engagement.controller'
 
 const prisma = new PrismaClient()
 const data = <T>(f: string): T => JSON.parse(readFileSync(join(__dirname, 'data', f), 'utf8'))
@@ -292,6 +293,48 @@ async function phase5Demo() {
   console.log('Seeded Phase 5: staff attendance, expenses, franchise application, a pending transfer')
 }
 
+/** Phase 6 demo: dietitian, challenge templates, group activities, a success story, a message thread and broadcast history. Created once. */
+async function phase6Demo() {
+  if (await prisma.groupEvent.count()) return
+  const branchId = (code: string) => prisma.branch.findUniqueOrThrow({ where: { code } }).then((b) => b.id)
+  const hbl = await branchId('HBL')
+  const dwd = await branchId('DWD')
+  const shweta = await prisma.user.upsert({ where: { phone: '+919845000040' }, create: { phone: '+919845000040', name: 'Shweta Desai', role: 'DIETITIAN', branchId: hbl }, update: { role: 'DIETITIAN' } })
+  const rahul = await prisma.memberProfile.findFirst({ where: { user: { phone: '+919845012345' } }, include: { trainer: true } })
+  const members = await prisma.memberProfile.findMany({ where: { branchId: hbl }, take: 12, orderBy: { memberCode: 'asc' } })
+  await prisma.memberProfile.updateMany({ where: { id: { in: members.map((m) => m.id) } }, data: { dietitianId: shweta.id } })
+  for (const t of CHALLENGE_TEMPLATES) {
+    await prisma.challenge.upsert({ where: { code: t.id }, create: { code: t.id, template: t.id, title: t.title, days: t.days, metric: t.metric, startsOn: day(-7) }, update: { template: t.id } })
+  }
+  const at = (days: number, h: number, m = 0) => { const d = new Date(Date.now() + days * DAY); d.setUTCHours(h - 5, m - 30, 0, 0); return d }
+  const host = rahul?.trainer?.userId ?? shweta.id
+  const events = [
+    { kind: 'run', title: 'Sunday run club · 5 / 10 km', startsAt: at(4, 6), place: 'Unkal Lake, Hubballi (main gate)', mapQuery: 'Unkal Lake Hubballi', branchId: hbl, capacity: 40, level: 'All paces', notes: 'Two groups: 5 km easy and 10 km steady.' },
+    { kind: 'yoga', title: 'Sunrise yoga by the lake', startsAt: at(3, 6, 30), place: 'Unkal Lake garden, Hubballi', mapQuery: 'Unkal Lake garden Hubballi', branchId: hbl, capacity: 25, level: 'Beginner friendly', notes: 'Bring a mat and a towel.' },
+    { kind: 'trek', title: 'Kalghatgi forest trek', startsAt: at(11, 5, 30), place: 'Kalghatgi (bus from FitCognix Vidyanagar)', mapQuery: 'Kalghatgi Karnataka', branchId: hbl, capacity: 20, level: 'Moderate · 9 km', notes: 'Shared bus leaves the studio at 5:30.' },
+    { kind: 'cycle', title: 'Dharwad university loop ride', startsAt: at(10, 6, 15), place: 'Karnatak University gate, Dharwad', mapQuery: 'Karnatak University Dharwad', branchId: dwd, capacity: 18, level: '20 km · easy', notes: 'Helmets compulsory.' },
+  ]
+  for (const e of events) {
+    const row = await prisma.groupEvent.create({ data: { ...e, hostId: host } })
+    const going = members.slice(0, Math.min(members.length, Math.floor(e.capacity / 3)))
+    await prisma.eventRsvp.createMany({ data: going.map((m) => ({ eventId: row.id, memberId: m.id, status: 'GOING' as const })), skipDuplicates: true })
+  }
+  if (members[1]) {
+    await prisma.successStory.create({ data: { memberId: members[1].id, branchId: hbl, displayName: 'Akshata B.', goal: 'FAT_LOSS', weeks: 16, beforeKg: 74, afterKg: 63.5, quote: 'I stopped crash dieting. Jolada rotti, dal and three strength days a week — that’s it.', consentQuote: true, consentPhotos: false, consentAt: new Date(), status: 'APPROVED', reviewedAt: new Date() } })
+  }
+  if (rahul?.trainer) {
+    const th = await prisma.messageThread.create({ data: { memberId: rahul.id, staffUserId: rahul.trainer.userId, memberUnread: 1 } })
+    await prisma.message.createMany({ data: [
+      { threadId: th.id, fromMember: true, senderUserId: rahul.userId, body: 'Left knee felt a bit off on the last set of squats yesterday. Not pain, just a pinch.', readAt: new Date() },
+      { threadId: th.id, fromMember: false, senderUserId: rahul.trainer.userId, body: 'Keep squats at RPE 7 this week and add box squats to depth. If it turns into pain, stop and we’ll check it on Thursday.' },
+    ] })
+    await prisma.memberProfile.update({ where: { id: rahul.id }, data: { dietitianId: shweta.id } })
+  }
+  const owner = await prisma.user.findUniqueOrThrow({ where: { phone: '+919845000001' } })
+  await prisma.broadcast.create({ data: { branchId: null, segment: 'all', channels: ['PUSH', 'WHATSAPP', 'IN_APP'], title: 'Diwali timings', body: 'Open 6–10 am only on Diwali day.', status: 'SENT', sentAt: new Date(Date.now() - 30 * DAY), audience: 40, delivered: { PUSH: 31, WHATSAPP: 33, IN_APP: 40, skipped: 0 }, createdById: owner.id } })
+  console.log('Seeded Phase 6: dietitian Shweta (+919845000040), challenge templates, group activities, a story, a message thread, broadcast history')
+}
+
 async function main() {
   await reference()
   await staff()
@@ -300,8 +343,9 @@ async function main() {
   if (process.env.SEED_DEMO !== 'false') {
     await demo()
     await phase5Demo()
+    await phase6Demo()
   }
-  console.log('Logins (OTP, dev code echoed when OTP_DEV_ECHO=true): owner +919845000001 · admin +919845000003 · managers +919845000031/32/33 · front desk +919845000020 · trainer Kiran +919845000002 · member Rahul +919845012345')
+  console.log('Logins (OTP, dev code echoed when OTP_DEV_ECHO=true): owner +919845000001 · admin +919845000003 · managers +919845000031/32/33 · front desk +919845000020 · trainer Kiran +919845000002 · dietitian +919845000040 · member Rahul +919845012345')
 }
 
 main()
