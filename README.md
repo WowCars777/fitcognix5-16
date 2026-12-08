@@ -4,7 +4,7 @@ Training, nutrition and coaching for FitCognix studios in Hubballi–Dharwad. On
 
 **Live demo:** https://wowcars777.github.io/fitcognix5-16/
 
-The demo runs entirely in your browser with a seeded member (Rahul, ten weeks into a fat-loss block at the Vidyanagar branch). Switch between **Member**, **Trainer**, **Manager** (runs the Gokul Road branch) and **Admin** (the owner, sees every branch) in the top bar. Nothing you enter leaves the device except messages to the AI coach.
+The demo runs entirely in your browser with a seeded member (Rahul, ten weeks into a fat-loss block at the Vidyanagar branch). Switch between **Member**, **Trainer**, **Dietitian**, **Manager** (runs the Gokul Road branch) and **Admin** (the owner, sees every branch) in the top bar. Nothing you enter leaves the device except messages to the AI coach.
 
 ![Member dashboard](assets/screenshots/dashboard.png)
 
@@ -22,7 +22,18 @@ The demo runs entirely in your browser with a seeded member (Rahul, ten weeks in
 - **Insights (progress intelligence):** readiness score from a 10-second daily check-in, 4-week consistency score, training load vs your 4-week average, automatic difficulty advice (push on, hold, deload, level up), weekly sets per muscle, weight trend judged against your goal, and an AI-written progress report (PDF) that only narrates computed numbers and waits for trainer sign-off
 - Progressive-overload targets in the set logger: add weight when every set hits the top of the range, deload after two missed sessions
 
-**For trainers** — assigned members, assign programmes and targets, approve or send back AI-written plans, see safety-flagged questions, log sessions.
+**For trainers** — assigned members, assign programmes and targets, approve or send back AI-written plans, see safety-flagged questions, log sessions, message members, approve success stories.
+
+**Community, engagement and trust (Phase 6)**
+- *Challenges*: ready-made 7, 30 and 90-day templates (hydration, no added sugar, sleep reset, 10k steps, plank ladder, protein target, transformation, sunrise club) with join, a daily check-off grid and a per-challenge branch leaderboard.
+- *Group activities*: Sunday run club and sunrise yoga at Unkal Lake, a Kalghatgi forest trek, a Dharwad university ride — date, place (Google Maps), host, RSVP with capacity, waitlist with automatic promotion, add to calendar (.ics). Trainers and admins add activities.
+- *Success stories*: members submit a before/after result and a quote with explicit consent (photos optional and separate); the trainer approves before anything is published.
+- *Sharing*: a share card drawn on a canvas, shared with the Web Share API (image where supported) or a WhatsApp link and PNG download.
+- *Messages*: one thread per member–trainer and member–dietitian pair with unread counts on both sides; member messages pass the safety red-flag detector so the coach sees chest pain, fainting or injury at a glance.
+- *Notification centre*: member bell with unread badge and an inbox; admins compose broadcasts to a segment (all, a branch, expiring in 7 days, inactive 14+ days, class bookers) over push (FCM), WhatsApp and in-app, send now or schedule, and see history with delivered and opened counts (simulated in the demo). Promotions reach only members who allowed marketing.
+- *Body composition*: optional muscle mass and visceral fat from a scan, "when measured", with their own chart.
+- *Privacy centre*: per-purpose consent (health data, photos, AI processing, marketing), download my data (JSON), delete my account. Under-18 members need a guardian's name, phone and consent at sign-up, and AI diet drafts are off for them — diet plans come from a trainer or the dietitian. Plain-language Privacy Policy and Terms aligned with India's DPDP Act 2023 (**draft for legal review**).
+- *Dietitian role*: sees assigned members' food logs with 7-day averages against targets, writes diet plans (≥ 1,200 kcal, no medicines) that members see as "Dietitian plan".
 
 **Live video classes (Phase 4)** — timetable slots can be studio, online or hybrid. Booked members (and the class trainer or branch admins as host) get a private Jitsi Meet room from 15 min before start to 15 min after the end; members join muted, recording and streaming are off, and joining marks attendance. Free by default (`meet.jit.si`; its first host signs in once with Google/GitHub to open a room) or switch to a self-hosted Jitsi with `LIVE_DOMAIN`. `GET /api/classes/:id/live`; web `/live/:id` embeds the room; the phone opens it in the browser or the Jitsi app.
 
@@ -59,6 +70,13 @@ The demo runs entirely in your browser with a seeded member (Rahul, ten weeks in
 ![Mobile](assets/screenshots/mobile.png)
 
 ![Branches](assets/screenshots/branches.png)
+
+| | |
+| --- | --- |
+| ![Community](assets/screenshots/community.png) | ![Messages](assets/screenshots/messages.png) |
+| ![Notifications](assets/screenshots/notifications.png) | ![Dietitian desk](assets/screenshots/dietitian.png) |
+
+![Privacy centre](assets/screenshots/privacy.png)
 
 ## AI that doesn't run out
 
@@ -139,6 +157,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 3. **Phase 3 — Coaching depth (done).** food photo logging with switchable free vision models, progressive-overload targets (web, mobile, API), progress intelligence — readiness and recovery, consistency, training load, auto difficulty adjustment, muscle balance, goal-aware body trend, AI progress reports with trainer review (`/api/insights`), trainer-approved plan library (`/api/library`), wearable sync (`/api/wearables`, Health Connect / Apple Health / file import).
 4. **Phase 4 — Computer vision and live classes (done).** On-device form check for 9 movements with rep tempo, range-of-motion and fault scoring; coaches review saved session summaries on the trainer desk (no video is stored); live video classes for online and hybrid slots (`/api/form-sessions`, `/api/classes/:id/live`).
 5. **Phase 5 — Multi-branch scale (done).** Branch manager role scoped to one branch (owner sees all); franchise onboarding with GSTIN checksum and go-live (`/api/franchise/applications`); branch-level P&L with franchise royalty (`/api/branches/:id/pnl`); staff roll call, pay terms, payroll runs and PDF payslips with PF / ESI / Karnataka PT (`/api/staff/*`, `/api/payroll/*`); member transfers that carry unused value between price tiers (`/api/transfers`); analytics warehouse with nightly monthly facts and a cross-branch ranking (`/api/analytics/branches`); web Branches page and admin comparison; mobile branch summary and switcher. Also: coupons at checkout, referral rewards, goodwill extensions, GST invoice and report exports as PDF.
+6. **Phase 6 — Community, engagement and trust (done).** Challenge templates with daily check-off and leaderboards, group activities with RSVP and waitlist, consented trainer-approved success stories, share cards (Web Share / WhatsApp), trainer and dietitian messaging with unread counts, member inbox and admin broadcasts by segment and channel with scheduling, body composition (muscle mass, visceral fat), privacy centre (consents, export, deletion), under-18 guardian consent, draft DPDP-aligned Privacy Policy and Terms, dietitian role (`/api/stories`, `/api/events`, `/api/challenges/templates`, `/api/messages`, `/api/notifications/broadcasts`, `/api/privacy`, `/api/dietitian`). Mobile mirrors the rules in `lib/domain/community.dart`; its Phase 6 screens are next.
 
 ## Licence
 

@@ -100,7 +100,7 @@ function PrivacyCentre() {
       <p className="muted small" style={{ marginTop: 0 }}>Choose what FitCognix may use your data for. You can change these any time; each change is recorded with the date. In this demo everything stays in this browser.</p>
       {CONSENT_KEYS.map((k) => (
         <div key={k} className="row between" style={{ padding: '10px 0', borderBottom: '1px solid var(--line)', alignItems: 'flex-start', gap: 16 }}>
-          <span className="grow"><b style={{ fontWeight: 600 }}>{t(`priv.${k}` as TKey)}</b><span className="small faint" style={{ display: 'block' }}>{CONSENT_INFO[k]}{consents ? ` · ${consents[k].granted ? 'Given' : 'Withdrawn'} ${fmtDate(consents[k].at.slice(0, 10))}` : ''}</span></span>
+          <span className="grow"><b style={{ fontWeight: 600 }}>{t(`priv.${k}` as TKey)}</b><span className="small faint" style={{ display: 'block' }}>{CONSENT_INFO[k]}{consents ? ` · ${consents[k].granted ? 'On' : 'Off'} since ${fmtDate(consents[k].at.slice(0, 10))}` : ''}</span></span>
           <Switch on={!!consents?.[k].granted} onChange={(v) => set(k, v)} label={t(`priv.${k}` as TKey)} />
         </div>
       ))}

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.0 — Phase 6: community, engagement and trust (2026-12-09)
+
+**Community**
+- Ready-made 7 / 30 / 90-day challenge templates (8), join, one check-off a day with a progress grid, "days behind" nudge, per-challenge branch leaderboard; completion lands in the inbox.
+- Group activities (run club and yoga at Unkal Lake, Kalghatgi trek, Dharwad ride, member potluck): date, place with map link, host, level, RSVP with capacity, waitlist with automatic promotion, .ics download; staff add activities.
+- Success stories: member submits result + quote with explicit consent (photos optional, separate; withdrawing photo consent takes them down); trainer approves or sends back on the Trainer desk; cheers.
+- Share cards drawn on a canvas (1080 × 1080) for challenges, leaderboard rank, progress and activities: Web Share with the image where supported, WhatsApp link and PNG download otherwise.
+
+**Messaging** — one thread per member–trainer / member–dietitian pair, unread counts on both sides (nav badge, bell for staff), "Seen" receipts, safety red flags on member messages for staff. Nothing like it existed before (the coach chat is AI-only), so this is new rather than an extension.
+
+**Notification centre** — member bell with unread badge, popover and full inbox; admin Notifications page: compose with templates, segments (all, branch, expiring in 7 days, inactive 14+ days, class bookers) with live counts, channel picker (push via FCM, WhatsApp, in-app), promotional flag (marketing consent only), schedule for later, history with delivered per channel and opens, cancel scheduled. Demo delivery is simulated; the API sends through the existing notifications module.
+
+**Body composition** — optional muscle mass (kg) and visceral fat level per measurement, KPIs with change since first scan and a healthy-range band, chart with only the scans that exist.
+
+**Privacy and trust** — Settings → Privacy centre: consents for health data, photos, AI processing and marketing (each dated), download my data (JSON incl. photos), delete my account (typed confirmation). Onboarding asks under-18s for a guardian's name, phone and consent and blocks AI diet drafts for them (pending AI diet plans stay hidden until a trainer approves). AI coach, plan drafts, weekly review and photo logging stop when AI consent is withdrawn. Draft Privacy Policy (`#/privacy`) and Terms (`#/terms`) in plain language, aligned with the DPDP Act 2023, clearly marked for legal review.
+
+**Dietitian role** — new role in the switcher: Dietitian desk with assigned members' 7-day kcal / protein against targets, day-by-day food log, a plan writer (≥ 1,200 kcal, no medicines or dosages) and member messages. Members see the active plan as "Dietitian plan" under Nutrition → Weekly plan.
+
+**API** — migration `20261210090000_phase6_community_trust`; modules `messaging`, `privacy`, `dietitian`, broadcasts (`notifications/broadcasts`, 5-minute scheduled dispatcher that claims each row once), community engagement (templates, per-challenge leaderboard, stories, events with serializable RSVP); in-app channel, unread count and read-all on `/api/notifications`; `AI_PROCESSING` and `MARKETING` consents; muscle mass / visceral fat on `/api/progress`; AI routes refuse when AI consent is withdrawn and never draft diet plans for under-18s; account erasure keeps GST invoices only. Seed adds a dietitian (+919845000040), activities, a story, a thread and broadcast history.
+
+**Mobile** — `lib/domain/community.dart` mirrors the rules (RSVP, unread, segments, check-off, minors, diet-plan safety, stories) with `test/community_test.dart`. Phase 6 screens on the phone are not built yet.
+
+**Polish** — 360 px: page-header tabs scroll instead of overflowing; trainer review buttons wrap.
+
+**Tests** — web `npm test` adds 34 Phase 6 checks; server 117 tests (22 new: engine parity with the web, messaging access and unread counters, broadcast scope / scheduling / marketing consent, dietitian scoping and plan safety, account deletion, AI consent and minors, stories, RSVP and waitlist, body-composition validation).
+
 ## 0.6.0 — Phase 5: multi-branch scale (2026-12-09)
 
 Repository renamed to **fitcognix5-16**; the demo now lives at https://wowcars777.github.io/fitcognix5-16/ (Vite base `/fitcognix5-16/` in `web/vite.config.ts`, `.github/workflows/deploy.yml` and the prebuilt `docs/`).
