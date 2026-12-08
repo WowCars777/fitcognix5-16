@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Rich } from '../components/Rich'
+import { StaffInbox } from '../components/Thread'
 import { Link } from 'react-router-dom'
 import { BookPlus, Camera, Check, Radio, Video, ClipboardList, MessageSquareWarning, NotebookPen, Pencil, ShieldAlert, Users } from 'lucide-react'
 import { useStore, update } from '../lib/store'
@@ -10,6 +11,7 @@ import { FLAG_LABEL, type RedFlag } from '../ai/safety'
 import { FAULT_CUES, FORM_BY_ID } from '../lib/formEngine'
 import type { RosterMember } from '../lib/types'
 import { daysBetween, fmtDate, initials, today, uid } from '../lib/util'
+import { pushInbox } from '../lib/notify'
 
 const GOAL_LABEL: Record<string, string> = { fat_loss: 'Fat loss', weight_gain: 'Weight gain', strength: 'Strength', bodybuilding: 'Bodybuilding', transformation: 'Transformation', general: 'General' }
 
@@ -60,7 +62,7 @@ export default function Trainer() {
                 <span className="small faint">{p.provider} · {fmtDate(p.createdAt)}</span>
               </div>
               <div style={{ margin: '8px 0', maxHeight: 180, overflow: 'auto', color: 'var(--text-2)', fontSize: 13 }}><Rich text={p.content} /></div>
-              <div className="row">
+              <div className="row wrap">
                 <button className="btn primary sm" onClick={() => { update((s) => { const x = s.aiPlans.find((y) => y.id === p.id)!; x.review = 'approved'; x.reviewer = trainer.name; x.note = x.note || 'Approved as written.' }); toast('Plan approved') }}><Check /> Approve</button>
                 <button className="btn sm" onClick={() => {
                   update((s) => {
@@ -92,6 +94,9 @@ export default function Trainer() {
             </div>
           )) : <div className="empty">No red-flag questions. Chest pain, fainting, pregnancy, medication, injury, under-18 and disordered-eating cues appear here.</div>}
         </div>
+
+        <StoryReview trainerName={trainer.name} />
+        <StaffInbox staffId={trainerId} />
 
         <div className="card flush span-12">
           <div className="card-head" style={{ padding: '16px 18px 0' }}><div className="card-title"><Users /> My members</div>{members.length > 60 && <span className="small faint">60 most recent of {members.length}</span>}</div>
@@ -215,5 +220,45 @@ function AssignModal({ member, onClose }: { member: RosterMember | null; onClose
         toast(`Assigned to ${member.name.split(' ')[0]}`); onClose()
       }}>Assign workout & diet</button>
     </Modal>
+  )
+}
+
+/** Phase 6: member success stories wait here for a trainer's approval before they're published. */
+function StoryReview({ trainerName }: { trainerName: string }) {
+  const all = useStore((s) => s.stories)
+  const stories = useMemo(() => (all ?? []).filter((x) => x.status === 'pending'), [all])
+  const [note, setNote] = useState<Record<string, string>>({})
+  if (!stories.length) return null
+  const decide = (id: string, ok: boolean) => {
+    update((s) => {
+      const x = s.stories!.find((y) => y.id === id)!
+      x.status = ok ? 'approved' : 'rejected'
+      x.reviewer = trainerName
+      x.reviewNote = note[id]?.trim() || undefined
+      if (x.memberId === 'me') pushInbox(s, { kind: 'challenge', title: ok ? 'Your story is live' : 'Your story needs a change', body: ok ? 'Thank you for inspiring other members.' : x.reviewNote ?? 'Your trainer sent it back.', link: '/community' })
+    })
+    toast(ok ? 'Story published' : 'Sent back to the member')
+  }
+  return (
+    <div className="card span-12">
+      <div className="card-head"><div className="card-title"><Camera /> Success stories to approve</div><span className="tag warn">{stories.length}</span></div>
+      {stories.map((st) => (
+        <div key={st.id} className="list-item" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div className="row" style={{ gap: 6, flex: 'none' }}>
+            {st.consent.photos ? <><img src={st.beforeImg} alt="Before" style={{ width: 56, height: 70, objectFit: 'cover', borderRadius: 6 }} /><img src={st.afterImg} alt="After" style={{ width: 56, height: 70, objectFit: 'cover', borderRadius: 6 }} /></> : <span className="tag">Photos private</span>}
+          </div>
+          <div className="grow" style={{ minWidth: 220 }}>
+            <b>{st.name}</b> <span className="small faint">· {st.goal} · {st.weeks} weeks · {st.beforeKg} → {st.afterKg} kg</span>
+            <p style={{ margin: '6px 0' }}>“{st.quote}”</p>
+            <div className="small faint">Consent: quote {st.consent.quote ? '✓' : '✗'} · photos {st.consent.photos ? '✓' : '✗'} · {fmtDate(st.consent.at.slice(0, 10))}. Check for medical claims before publishing.</div>
+            <div className="row wrap mt-s">
+              <input className="input" style={{ maxWidth: 280, height: 30 }} placeholder="Note to member (optional)" value={note[st.id] ?? ''} onChange={(e) => setNote({ ...note, [st.id]: e.target.value })} />
+              <button className="btn primary sm" onClick={() => decide(st.id, true)}><Check /> Approve & publish</button>
+              <button className="btn sm" onClick={() => decide(st.id, false)}><Pencil /> Send back</button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }

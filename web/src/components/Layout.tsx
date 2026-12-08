@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BookOpenCheck, BrainCircuit, Building2, Lock, CalendarDays, ClipboardList, Cpu, CreditCard, Dumbbell, Gauge, LayoutDashboard, Menu, MessageSquareText, Moon, ScanLine, Settings, Sun, TrendingUp, Trophy, UtensilsCrossed,
+  BookOpenCheck, BrainCircuit, Building2, Lock, CalendarDays, ClipboardList, Cpu, CreditCard, Dumbbell, Gauge, LayoutDashboard, Megaphone, Menu, MessagesSquare, MessageSquareText, Moon, Salad, ScanLine, Settings, Sun, TrendingUp, Trophy, UtensilsCrossed,
 } from 'lucide-react'
+import { Bell } from './Bell'
+import { unreadFor } from '../lib/community'
 import { useStore, update } from '../lib/store'
 import { useT, LANG_LABEL, type TKey } from '../lib/i18n'
 import type { Lang, Role } from '../lib/types'
@@ -18,14 +20,17 @@ const MEMBER: NavItem[] = [
   { to: '/insights', key: 'nav.insights', icon: BrainCircuit },
   { to: '/classes', key: 'nav.classes', icon: CalendarDays },
   { to: '/coach', key: 'nav.coach', icon: MessageSquareText },
+  { to: '/messages', key: 'nav.messages', icon: MessagesSquare },
   { to: '/membership', key: 'nav.membership', icon: CreditCard },
   { to: '/community', key: 'nav.community', icon: Trophy },
   { to: '/form-check', key: 'nav.formcheck', icon: ScanLine },
 ]
 const STUDIO: NavItem[] = [
   { to: '/trainer', key: 'nav.trainer', icon: ClipboardList, roles: ['trainer', 'manager', 'admin'] },
-  { to: '/library', key: 'nav.library', icon: BookOpenCheck, roles: ['trainer', 'manager', 'admin'] },
+  { to: '/dietitian', key: 'nav.dietitian', icon: Salad, roles: ['dietitian', 'manager', 'admin'] },
+  { to: '/library', key: 'nav.library', icon: BookOpenCheck, roles: ['trainer', 'dietitian', 'manager', 'admin'] },
   { to: '/admin', key: 'nav.admin', icon: LayoutDashboard, roles: ['manager', 'admin'] },
+  { to: '/notify', key: 'nav.notify', icon: Megaphone, roles: ['manager', 'admin'] },
   { to: '/branches', key: 'nav.branches', icon: Building2, roles: ['manager', 'admin'] },
 ]
 const SYSTEM: NavItem[] = [
@@ -35,13 +40,14 @@ const SYSTEM: NavItem[] = [
 
 const TABS: Record<Role, string[]> = {
   member: ['/', '/train', '/nutrition', '/coach'],
-  trainer: ['/trainer', '/library', '/classes', '/progress'],
-  manager: ['/admin', '/branches', '/trainer', '/classes'],
-  admin: ['/admin', '/branches', '/trainer', '/classes'],
+  trainer: ['/trainer', '/library', '/classes', '/community'],
+  dietitian: ['/dietitian', '/library', '/nutrition', '/community'],
+  manager: ['/admin', '/notify', '/branches', '/classes'],
+  admin: ['/admin', '/notify', '/branches', '/classes'],
 }
 
 const ALL = [...MEMBER, ...STUDIO, ...SYSTEM]
-const ROLES: Role[] = ['member', 'trainer', 'manager', 'admin']
+const ROLES: Role[] = ['member', 'trainer', 'dietitian', 'manager', 'admin']
 
 export function Layout({ children }: { children: ReactNode }) {
   const t = useT()
@@ -53,17 +59,19 @@ export function Layout({ children }: { children: ReactNode }) {
   const loc = useLocation()
   const [sheet, setSheet] = useState(false)
   const current = [...ALL].sort((a, b) => b.to.length - a.to.length).find((n) => (n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to)))
-  const wide = loc.pathname.startsWith('/admin') || loc.pathname.startsWith('/classes') || loc.pathname.startsWith('/branches')
+  const wide = loc.pathname.startsWith('/admin') || loc.pathname.startsWith('/classes') || loc.pathname.startsWith('/branches') || loc.pathname.startsWith('/notify') || loc.pathname.startsWith('/dietitian')
+  const myUnread = useStore((s) => (s.threads ?? []).filter((x) => x.memberId === 'me').reduce((a, x) => a + unreadFor(x.messages, 'member'), 0))
   const home = scope.manager ? scope.branches[0] : null
 
   const setRole = (r: Role) => {
     update((s) => { s.role = r })
-    nav(r === 'member' ? '/' : r === 'trainer' ? '/trainer' : '/admin')
+    nav(r === 'member' ? '/' : r === 'trainer' ? '/trainer' : r === 'dietitian' ? '/dietitian' : '/admin')
   }
 
   const link = (n: NavItem) => (
     <NavLink key={n.to} to={n.to} end={n.to === '/' || n.to === '/settings'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
       <n.icon strokeWidth={1.8} /> {t(n.key)}
+      {n.to === '/messages' && myUnread > 0 && <span className="count-badge">{myUnread}</span>}
     </NavLink>
   )
 
@@ -109,6 +117,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 <button key={r} className={role === r ? 'on' : ''} onClick={() => setRole(r)}>{t(`role.${r}` as TKey)}</button>
               ))}
             </div>
+            <Bell />
             <button className="btn ghost icon" aria-label="Toggle theme" onClick={() => update((s) => { s.theme = s.theme === 'dark' ? 'light' : 'dark' })}>
               {theme === 'dark' ? <Sun /> : <Moon />}
             </button>

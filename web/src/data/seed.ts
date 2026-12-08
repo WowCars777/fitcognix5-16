@@ -1,4 +1,5 @@
 import { LIBRARY } from './library'
+import { SCAN_WEEKS } from './community'
 import type { Branch, ClassSession, MealLog, Plan, RosterMember, State, Trainer, WorkoutLog, BodyEntry, Payment } from '../lib/types'
 import { addDays, iso, rng, weekdayIdx } from '../lib/util'
 import { PROG_BY_ID, type Goal } from './programmes'
@@ -165,6 +166,7 @@ function makeBody(now: Date): BodyEntry[] {
       date: iso(d), weightKg: w,
       waistCm: Math.round((98 - n * 0.75) * 10) / 10, neckCm: 39, hipCm: Math.round((104 - n * 0.4) * 10) / 10,
       chestCm: Math.round((104 - n * 0.3) * 10) / 10, armCm: Math.round((35 + n * 0.08) * 10) / 10, thighCm: Math.round((60 - n * 0.25) * 10) / 10,
+      ...SCAN_WEEKS[n],
     })
   })
   return out

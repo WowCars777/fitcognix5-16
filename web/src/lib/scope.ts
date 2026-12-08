@@ -12,7 +12,7 @@ export function useScope() {
   const franchise = useStore((s) => s.franchise)
   const owner = role === 'admin'
   const all = allBranches(franchise)
-  const ids = visibleBranches(owner ? 'owner' : role === 'manager' ? 'manager' : role === 'trainer' ? 'trainer' : 'member', DEMO_MANAGER.branchId, all.map((b) => b.id))
+  const ids = visibleBranches(owner ? 'owner' : role === 'manager' ? 'manager' : role === 'trainer' || role === 'dietitian' ? 'trainer' : 'member', DEMO_MANAGER.branchId, all.map((b) => b.id))
   const branches = all.filter((b) => ids.includes(b.id))
   const branchId = owner ? (selected === 'all' || ids.includes(selected) ? selected : 'all') : DEMO_MANAGER.branchId
   return { role, owner, manager: role === 'manager', branchId, branches, all, actor: owner ? 'Owner' : DEMO_MANAGER.name, inScope: (id: string) => ids.includes(id) }

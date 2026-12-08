@@ -46,7 +46,7 @@ export function Devices({ summary }: { summary: WearableSummary | null }) {
         <div className="card-title"><Watch /> Devices · steps, sleep, resting heart rate</div>
         <Switch on={consent} label="Health-data consent" onChange={(v) => {
           if (!v && days.length && !confirm('Withdrawing consent deletes the device data on this device. Continue?')) return
-          update((s) => { s.healthConsent = v; if (!v) s.wearables = [] })
+          update((s) => { s.healthConsent = v; if (s.consents) s.consents.health = { granted: v, at: new Date().toISOString() }; if (!v) s.wearables = [] })
           toast(v ? 'Consent recorded — you can sync a device now' : 'Consent withdrawn and device data deleted')
         }} />
       </div>

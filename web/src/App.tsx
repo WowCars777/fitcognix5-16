@@ -21,6 +21,11 @@ import Admin from './pages/Admin'
 import Branches from './pages/Branches'
 import Settings from './pages/Settings'
 import AIProviders from './pages/AIProviders'
+import Messages from './pages/Messages'
+import Inbox from './pages/Inbox'
+import Notify from './pages/Notify'
+import Dietitian from './pages/Dietitian'
+import { PrivacyPolicy, Terms } from './pages/Legal'
 
 export default function App() {
   const theme = useStore((s) => s.theme)
@@ -37,6 +42,8 @@ export default function App() {
     <>
       <Routes>
         <Route path="/welcome" element={<Onboarding />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<Terms />} />
         <Route
           path="*"
           element={
@@ -58,6 +65,10 @@ export default function App() {
                   <Route path="/library" element={<Library />} />
                   <Route path="/admin" element={<Admin />} />
                   <Route path="/branches" element={<Branches />} />
+                  <Route path="/messages" element={<Messages />} />
+                  <Route path="/notifications" element={<Inbox />} />
+                  <Route path="/notify" element={<Notify />} />
+                  <Route path="/dietitian" element={<Dietitian />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/settings/ai" element={<AIProviders />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
