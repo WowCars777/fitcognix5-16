@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+server/dist/
+web/dist/
+*.tsbuildinfo
+uploads/
+server/uploads/
+server/openapi.tmp.json
